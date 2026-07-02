@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For My Love, Maria</title>
+    
+    <!-- Stylish Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <!-- Confetti Library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #ff4d6d 0%, #c9184a 50%, #800f2f 100%);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #ffffff;
+        }
+
+        /* 🎀 Corner Decorations */
+        .corner-decor {
+            position: fixed;
+            font-size: 2.5rem;
+            z-index: 1000;
+            animation: floatCorner 3s ease-in-out infinite alternate;
+            pointer-events: none;
+            /* Text-shadow is much lighter on the device than filter: drop-shadow */
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+            will-change: transform;
+        }
+        .top-left { top: 20px; left: 20px; animation-delay: 0s; }
+        .top-right { top: 20px; right: 20px; animation-delay: 0.5s; }
+        .bottom-left { bottom: 20px; left: 20px; animation-delay: 1s; }
+        .bottom-right { bottom: 20px; right: 20px; animation-delay: 1.5s; }
+
+        /* Page Layout */
+        .page {
+            display: none;
+            width: 100%;
+            height: 100%;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            animation: fadeIn 0.8s ease-in-out;
+            padding: 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .page.active {
+            display: flex;
+        }
+
+        /* Continuous Background Animations Container */
+        .bg-anim {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            overflow: hidden;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            opacity: 0.6;
+            text-shadow: 0 0 5px rgba(255,255,255,0.4); /* Fixed lag here */
+            will-change: transform, opacity; /* Hardware acceleration */
+        }
+
+        /* Typography */
+        h1, h2 {
+            font-family: 'Dancing Script', cursive;
+            font-size: 3.8rem;
+            text-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+            margin-bottom: 20px;
+            animation: floatText 3s ease-in-out infinite;
+            will-change: transform;
+        }
+
+        /* Glassmorphism Buttons */
+        button {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            color: white;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            margin-top: 30px;
+            animation: pulseBtn 2s infinite;
+        }
+
+        button:hover {
+            transform: scale(1.1);
+            background: rgba(255, 255, 255, 0.4);
+            box-shadow: 0 15px 30px rgba(255, 255, 255, 0.3);
+        }
+
+        /* 🌸 NEW: Girly & Stylish Circle Frames (Page 1 & 4) */
+        .circle-frame {
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            /* Beautiful dashed border with white padding ring */
+            border: 4px dashed #ff758f; 
+            padding: 8px; 
+            background: #fff;
+            box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.2), 0 15px 30px rgba(0,0,0,0.4);
+            object-fit: cover;
+            margin-bottom: 20px;
+            animation: floatImage 4s ease-in-out infinite;
+            will-change: transform;
+        }
+
+        /* Image Scroller Container */
+        .scroll-container {
+            display: flex;
+            overflow-x: auto;
+            gap: 25px;
+            width: 95%;
+            max-width: 800px;
+            padding: 30px 20px;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: none; 
+            -webkit-overflow-scrolling: touch; /* Smooth scroll on mobile */
+        }
+        .scroll-container::-webkit-scrollbar { display: none; }
+
+        /* 📸 NEW: Polaroid Style Frames for Memories (Page 2) */
+        .scroll-item {
+            scroll-snap-align: center;
+            flex: 0 0 auto;
+            width: 220px;
+            height: 280px;
+            border-radius: 12px;
+            /* Polaroid look: extra space at the bottom */
+            padding: 10px 10px 45px 10px; 
+            background: #fff;
+            border: 2px dashed #ffb3c1; /* Cute dashed outline */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            object-fit: cover;
+            transform: translateZ(0) rotate(-4deg); /* translateZ fixes lag */
+            transition: transform 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease;
+            will-change: transform;
+        }
+
+        .scroll-item:nth-child(even) { transform: translateZ(0) rotate(4deg); }
+        .scroll-item:hover {
+            transform: translateZ(0) scale(1.1) rotate(0deg);
+            z-index: 10;
+            border-color: #ff4d6d;
+            box-shadow: 0 20px 40px rgba(255, 179, 193, 0.5);
+        }
+
+        /* Editable Letter (Page 3) */
+        .letter-container {
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 40px;
+            border-radius: 25px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            width: 90%;
+            max-width: 600px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .letter-text {
+            width: 100%;
+            height: 220px;
+            border: none;
+            background: transparent;
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.2rem;
+            color: #ffffff;
+            resize: none;
+            text-align: center;
+            line-height: 1.8;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+        .letter-text:focus { outline: none; }
+
+        /* Heart Transition Overlay */
+        #heart-transition {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #ffb3c1;
+            z-index: 9999;
+            clip-path: circle(0% at 50% 50%);
+            display: none;
+            will-change: clip-path;
+        }
+
+        /* 🌟 KEYFRAMES 🌟 */
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        @keyframes floatText { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); text-shadow: 0 10px 20px rgba(0, 0, 0, 0.5); } }
+        @keyframes floatImage { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-15px) rotate(3deg); } }
+        @keyframes floatCorner { 0% { transform: translateY(0) rotate(0deg); } 100% { transform: translateY(-15px) rotate(15deg); } }
+        @keyframes pulseBtn { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.4); } 70% { box-shadow: 0 0 0 15px rgba(255,255,255,0); } 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } }
+        
+        /* Optimized Particle Animations */
+        @keyframes floatUp {
+            0% { transform: translate3d(0, 100vh, 0) rotate(0deg) scale(0.8); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.8; }
+            100% { transform: translate3d(0, -20vh, 0) rotate(360deg) scale(1.2); opacity: 0; }
+        }
+        @keyframes twinkleStar {
+            0% { transform: translate3d(0, 0, 0) scale(0.5); opacity: 0; }
+            50% { transform: translate3d(0, -20px, 0) scale(1.2); opacity: 1; }
+            100% { transform: translate3d(0, -40px, 0) scale(0.5); opacity: 0; }
+        }
+        @keyframes fallDown {
+            0% { transform: translate3d(0, -20vh, 0) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.7; }
+            90% { opacity: 0.7; }
+            100% { transform: translate3d(0, 100vh, 0) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Static Corner Decorations -->
+    <div class="corner-decor top-left">🌸</div>
+    <div class="corner-decor top-right">✨</div>
+    <div class="corner-decor bottom-left">🦋</div>
+    <div class="corner-decor bottom-right">🎀</div>
+
+    <!-- Heart Transition -->
+    <div id="heart-transition"></div>
+
+    <!-- Page 1: Home -->
+    <div id="page1" class="page active">
+        <div class="bg-anim" id="anim1"></div>
+        <img src="couple1.jpeg" alt="Couple" class="circle-frame">
+        <h1>Only For My Love 💖</h1>
+        <button onclick="goToPage('page2')">Maria, Open It ✨</button>
+    </div>
+
+    <!-- Page 2: Memories -->
+    <div id="page2" class="page">
+        <div class="bg-anim" id="anim2"></div>
+        <h2>I love U my love Maria 🥺💕🦋</h2>
+        <div class="scroll-container">
+            <img src="mem1.jpeg" alt="Memory 1" class="scroll-item">
+            <img src="mem2.jpeg" alt="Memory 2" class="scroll-item">
+            <img src="mem3.jpeg" alt="Memory 3" class="scroll-item">
+            <img src="mem4.jpeg" alt="Memory 4" class="scroll-item">
+            <img src="mem5.jpeg" alt="Memory 5" class="scroll-item">
+        </div>
+        <button onclick="goToPage('page3')">Read My Letter 💌</button>
+    </div>
+
+    <!-- Page 3: Letter -->
+    <div id="page3" class="page">
+        <div class="bg-anim" id="anim3"></div>
+        <h2>A Letter For You 🌹</h2>
+        <div class="letter-container">
+            <textarea class="letter-text" spellcheck="false">
+My Dearest Maria,
+
+You are the most amazing thing that has ever happened to me. Every moment with you feels like a dream. 
+
+[Apni feelings aur baatein yahan likho...]
+
+Forever yours,
+Haseeb
+            </textarea>
+        </div>
+        <button onclick="goToPage('page4')">One Last Thing 🎀</button>
+    </div>
+
+    <!-- Page 4: Ending -->
+    <div id="page4" class="page">
+        <div class="bg-anim" id="anim4"></div>
+        <img src="couple2.jpeg" alt="Couple" class="circle-frame">
+        <h2>Forever & Always 💍</h2>
+        <p style="font-size: 1.3rem; margin-top: 10px; font-weight: 300; letter-spacing: 1px;">You hold my heart completely.</p>
+        <button onclick="goToPage('page1')">Back to Start 🔄</button>
+    </div>
+
+    <script>
+        // --- 🌟 OPTIMIZED LIVE ANIMATIONS 🌟 ---
+        function createParticles(containerId, emoji, animationName, count) {
+            const container = document.getElementById(containerId);
+            for(let i = 0; i < count; i++) {
+                let el = document.createElement('div');
+                el.innerHTML = emoji;
+                el.className = 'particle';
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.top = animationName === 'fallDown' ? '-10vh' : (Math.random() * 100 + 'vh');
+                el.style.animation = `${animationName} ${Math.random() * 4 + 4}s linear infinite`;
+                el.style.animationDelay = `${Math.random() * 5}s`;
+                el.style.fontSize = `${Math.random() * 1.5 + 1}rem`;
+                container.appendChild(el);
+            }
+        }
+
+        // Initialize animations with reduced load
+        window.onload = function() {
+            createParticles('anim1', '💖', 'floatUp', 15);      
+            // Reduced stars on Page 2 to fix scrolling lag
+            createParticles('anim2', '✨', 'twinkleStar', 15); 
+            createParticles('anim3', '🌹', 'fallDown', 12);    
+            createParticles('anim4', '💍', 'floatUp', 12);     
+            
+            startConfetti();
+        };
+
+        // Confetti function
+        function startConfetti() {
+            var duration = 3 * 1000;
+            var end = Date.now() + duration;
+            (function frame() {
+                confetti({
+                    particleCount: 4,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#ffffff', '#ffb3c1', '#ff758f']
+                });
+                confetti({
+                    particleCount: 4,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#ffffff', '#ffb3c1', '#ff758f']
+                });
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        // Page Transition Setup
+        function goToPage(pageId) {
+            const transition = document.getElementById('heart-transition');
+            transition.style.display = 'block';
+            transition.style.animation = 'fadeIn 0.4s ease-in forwards';
+            
+            setTimeout(() => {
+                const pages = document.querySelectorAll('.page');
+                pages.forEach(page => page.classList.remove('active'));
+                document.getElementById(pageId).classList.add('active');
+                
+                transition.style.animation = 'fadeIn 0.4s ease-out reverse forwards';
+                
+                if(pageId === 'page4' || pageId === 'page1') {
+                    startConfetti();
+                }
+
+                setTimeout(() => {
+                    transition.style.display = 'none';
+                }, 400);
+            }, 400);
+        }
+    </script>
+</body>
+</html>
